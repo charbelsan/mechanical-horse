@@ -1,0 +1,604 @@
+#usda 1.0
+(
+    defaultPrim = "MechanicalHorse"
+    upAxis = "Z"
+    metersPerUnit = 1.0
+    kilogramsPerUnit = 1.0
+)
+
+def Xform "MechanicalHorse" (
+    kind = "component"
+)
+{
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+
+    # ============================================
+    # Body (physics layer)
+    # ============================================
+    def Xform "body"
+    {
+        double3 xformOp:translate = (0, 0, 0.85)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "torso" (
+            prepend apiSchemas = [
+                "PhysicsRigidBodyAPI",
+                "PhysicsMassAPI",
+                "PhysicsCollisionAPI",
+                "PhysicsArticulationRootAPI"
+            ]
+        )
+        {
+            float physics:mass = 55.0
+            float3 physics:centerOfMass = (0.0, 0.0, 0.0)
+            float3 physics:diagonalInertia = (8.0, 18.0, 18.0)
+
+            def Capsule "collider"
+            {
+                double radius = 0.22
+                double height = 0.95
+                double3 xformOp:rotateXYZ = (0, 90, 0)
+                uniform token[] xformOpOrder = ["xformOp:rotateXYZ"]
+                color3f[] primvars:displayColor = [(0.85, 0.87, 0.90)]
+            }
+
+            def Cylinder "chest_armor"
+            {
+                double radius = 0.26
+                double height = 0.35
+                double3 xformOp:translate = (0.32, 0, 0.00)
+                double3 xformOp:rotateXYZ = (0, 90, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                color3f[] primvars:displayColor = [(0.75, 0.78, 0.82)]
+            }
+
+            def Sphere "haunches"
+            {
+                double radius = 0.30
+                double3 xformOp:translate = (-0.38, 0, 0.00)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.80, 0.82, 0.86)]
+            }
+
+            # Frames
+            def Xform "base_link" { }
+
+            def Xform "imu_link"
+            {
+                double3 xformOp:translate = (0.0, 0.0, 0.10)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+            }
+
+            # Saddle frame (collision shape only; avoid nested rigid bodies)
+            def Xform "saddle_link"
+            {
+                double3 xformOp:translate = (-0.05, 0.0, 0.25)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+
+                def Cube "collider" (
+                    prepend apiSchemas = ["PhysicsCollisionAPI"]
+                )
+                {
+                    double size = 0.28
+                    color3f[] primvars:displayColor = [(0.12, 0.12, 0.13)]
+                }
+            }
+        }
+    }
+
+    # ============================================
+    # Neck + head (2 DoF) + cameras
+    # ============================================
+    def Xform "neck"
+    {
+        double3 xformOp:translate = (0.45, 0.0, 0.95)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "neck_link" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+        )
+        {
+            float physics:mass = 5.0
+            float3 physics:diagonalInertia = (0.6, 0.9, 0.9)
+
+            def Capsule "collider"
+            {
+                double radius = 0.12
+                double height = 0.50
+                double3 xformOp:translate = (0.0, 0.0, 0.25)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.82, 0.84, 0.88)]
+            }
+        }
+
+        def PhysicsRevoluteJoint "neck_pitch_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/body/torso>
+            rel physics:body1 = </MechanicalHorse/neck/neck_link>
+            point3f physics:localPos0 = (0.45, 0.0, 0.10)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -45
+            float physics:upperLimit = 60
+            float drive:angular:physics:damping = 60.0
+            float drive:angular:physics:stiffness = 6000.0
+            float drive:angular:physics:maxForce = 180.0
+        }
+
+        def Xform "head" (
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "PhysicsCollisionAPI"]
+        )
+        {
+            float physics:mass = 3.0
+            float3 physics:diagonalInertia = (0.25, 0.25, 0.25)
+            double3 xformOp:translate = (0.0, 0.0, 0.65)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+
+            def Sphere "collider"
+            {
+                double radius = 0.16
+                color3f[] primvars:displayColor = [(0.88, 0.90, 0.93)]
+            }
+
+            def Cone "snout"
+            {
+                double radius = 0.10
+                double height = 0.25
+                double3 xformOp:translate = (0.18, 0, 0)
+                double3 xformOp:rotateXYZ = (0, -90, 0)
+                uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+                color3f[] primvars:displayColor = [(0.70, 0.73, 0.77)]
+            }
+
+            # Stereo cameras baseline = 0.16m (+/-0.08)
+            def Camera "left_eye_camera"
+            {
+                double3 xformOp:translate = (0.12, 0.08, 0.05)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                float focalLength = 18.0
+                float horizontalAperture = 20.955
+                float verticalAperture = 15.2908
+                token projection = "perspective"
+            }
+
+            def Camera "right_eye_camera"
+            {
+                double3 xformOp:translate = (0.12, -0.08, 0.05)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                float focalLength = 18.0
+                float horizontalAperture = 20.955
+                float verticalAperture = 15.2908
+                token projection = "perspective"
+            }
+
+            def Camera "front_wide_camera"
+            {
+                double3 xformOp:translate = (0.20, 0.0, -0.05)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                float focalLength = 10.0
+                float horizontalAperture = 30.0
+                float verticalAperture = 20.0
+                token projection = "perspective"
+            }
+
+            def Cylinder "lidar_unit"
+            {
+                double radius = 0.08
+                double height = 0.06
+                double3 xformOp:translate = (0.0, 0.0, 0.20)
+                uniform token[] xformOpOrder = ["xformOp:translate"]
+                color3f[] primvars:displayColor = [(0.2, 0.2, 0.25)]
+            }
+        }
+
+        def PhysicsRevoluteJoint "neck_yaw_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/neck/neck_link>
+            rel physics:body1 = </MechanicalHorse/neck/head>
+            point3f physics:localPos0 = (0.0, 0.0, 0.50)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "Z"
+            float physics:lowerLimit = -75
+            float physics:upperLimit = 75
+            float drive:angular:physics:damping = 50.0
+            float drive:angular:physics:stiffness = 5000.0
+            float drive:angular:physics:maxForce = 120.0
+        }
+    }
+
+    # ============================================
+    # 16 DoF Legs: hip_roll(X) -> hip_pitch(Y) -> knee(Y) -> ankle(Y)
+    # ============================================
+
+    # -------- Front Left Leg --------
+    def Xform "fl_leg"
+    {
+        double3 xformOp:translate = (0.30, 0.18, 0.85)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "fl_hip_roll_link" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 1.0
+            float3 physics:diagonalInertia = (0.05, 0.05, 0.05)
+            def Sphere "collider" { double radius = 0.06 }
+        }
+
+        def PhysicsRevoluteJoint "fl_hip_roll_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/body/torso>
+            rel physics:body1 = </MechanicalHorse/fl_leg/fl_hip_roll_link>
+            point3f physics:localPos0 = (0.30, 0.18, 0.00)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "X"
+            float physics:lowerLimit = -25
+            float physics:upperLimit = 25
+            float drive:angular:physics:damping = 90.0
+            float drive:angular:physics:stiffness = 9000.0
+            float drive:angular:physics:maxForce = 250.0
+        }
+
+        def Xform "fl_upper" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 5.0
+            float3 physics:diagonalInertia = (0.4, 0.9, 0.9)
+            double3 xformOp:translate = (0, 0, -0.175)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.06; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "fl_hip_pitch_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fl_leg/fl_hip_roll_link>
+            rel physics:body1 = </MechanicalHorse/fl_leg/fl_upper>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -60
+            float physics:upperLimit = 60
+            float drive:angular:physics:damping = 120.0
+            float drive:angular:physics:stiffness = 12000.0
+            float drive:angular:physics:maxForce = 350.0
+        }
+
+        def Xform "fl_lower" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 4.0
+            float3 physics:diagonalInertia = (0.25, 0.7, 0.7)
+            double3 xformOp:translate = (0, 0, -0.525)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.05; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "fl_knee_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fl_leg/fl_upper>
+            rel physics:body1 = </MechanicalHorse/fl_leg/fl_lower>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -150
+            float physics:upperLimit = 0
+            float drive:angular:physics:damping = 100.0
+            float drive:angular:physics:stiffness = 10000.0
+            float drive:angular:physics:maxForce = 420.0
+        }
+
+        def Xform "fl_foot" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 3.0
+            float3 physics:diagonalInertia = (0.12, 0.12, 0.12)
+            double3 xformOp:translate = (0, 0, -0.74)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Cylinder "collider" { double radius = 0.07; double height = 0.08; color3f[] primvars:displayColor = [(0.18, 0.18, 0.20)] }
+        }
+
+        def PhysicsRevoluteJoint "fl_ankle_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fl_leg/fl_lower>
+            rel physics:body1 = </MechanicalHorse/fl_leg/fl_foot>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.04)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -45
+            float physics:upperLimit = 45
+            float drive:angular:physics:damping = 80.0
+            float drive:angular:physics:stiffness = 8000.0
+            float drive:angular:physics:maxForce = 260.0
+        }
+    }
+
+    # -------- Front Right Leg --------
+    def Xform "fr_leg"
+    {
+        double3 xformOp:translate = (0.30, -0.18, 0.85)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "fr_hip_roll_link" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 1.0
+            float3 physics:diagonalInertia = (0.05, 0.05, 0.05)
+            def Sphere "collider" { double radius = 0.06 }
+        }
+
+        def PhysicsRevoluteJoint "fr_hip_roll_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/body/torso>
+            rel physics:body1 = </MechanicalHorse/fr_leg/fr_hip_roll_link>
+            point3f physics:localPos0 = (0.30, -0.18, 0.00)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "X"
+            float physics:lowerLimit = -25
+            float physics:upperLimit = 25
+            float drive:angular:physics:damping = 90.0
+            float drive:angular:physics:stiffness = 9000.0
+            float drive:angular:physics:maxForce = 250.0
+        }
+
+        def Xform "fr_upper" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 5.0
+            float3 physics:diagonalInertia = (0.4, 0.9, 0.9)
+            double3 xformOp:translate = (0, 0, -0.175)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.06; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "fr_hip_pitch_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fr_leg/fr_hip_roll_link>
+            rel physics:body1 = </MechanicalHorse/fr_leg/fr_upper>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -60
+            float physics:upperLimit = 60
+            float drive:angular:physics:damping = 120.0
+            float drive:angular:physics:stiffness = 12000.0
+            float drive:angular:physics:maxForce = 350.0
+        }
+
+        def Xform "fr_lower" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 4.0
+            float3 physics:diagonalInertia = (0.25, 0.7, 0.7)
+            double3 xformOp:translate = (0, 0, -0.525)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.05; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "fr_knee_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fr_leg/fr_upper>
+            rel physics:body1 = </MechanicalHorse/fr_leg/fr_lower>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -150
+            float physics:upperLimit = 0
+            float drive:angular:physics:damping = 100.0
+            float drive:angular:physics:stiffness = 10000.0
+            float drive:angular:physics:maxForce = 420.0
+        }
+
+        def Xform "fr_foot" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 3.0
+            float3 physics:diagonalInertia = (0.12, 0.12, 0.12)
+            double3 xformOp:translate = (0, 0, -0.74)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Cylinder "collider" { double radius = 0.07; double height = 0.08; color3f[] primvars:displayColor = [(0.18, 0.18, 0.20)] }
+        }
+
+        def PhysicsRevoluteJoint "fr_ankle_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/fr_leg/fr_lower>
+            rel physics:body1 = </MechanicalHorse/fr_leg/fr_foot>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.04)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -45
+            float physics:upperLimit = 45
+            float drive:angular:physics:damping = 80.0
+            float drive:angular:physics:stiffness = 8000.0
+            float drive:angular:physics:maxForce = 260.0
+        }
+    }
+
+    # -------- Rear Left Leg (stronger) --------
+    def Xform "rl_leg"
+    {
+        double3 xformOp:translate = (-0.35, 0.20, 0.85)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "rl_hip_roll_link" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 1.2
+            float3 physics:diagonalInertia = (0.06, 0.06, 0.06)
+            def Sphere "collider" { double radius = 0.065 }
+        }
+
+        def PhysicsRevoluteJoint "rl_hip_roll_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/body/torso>
+            rel physics:body1 = </MechanicalHorse/rl_leg/rl_hip_roll_link>
+            point3f physics:localPos0 = (-0.35, 0.20, 0.00)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "X"
+            float physics:lowerLimit = -30
+            float physics:upperLimit = 30
+            float drive:angular:physics:damping = 120.0
+            float drive:angular:physics:stiffness = 12000.0
+            float drive:angular:physics:maxForce = 320.0
+        }
+
+        def Xform "rl_upper" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 6.0
+            float3 physics:diagonalInertia = (0.55, 1.2, 1.2)
+            double3 xformOp:translate = (0, 0, -0.20)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.07; double height = 0.40 }
+        }
+
+        def PhysicsRevoluteJoint "rl_hip_pitch_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rl_leg/rl_hip_roll_link>
+            rel physics:body1 = </MechanicalHorse/rl_leg/rl_upper>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0.20)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -70
+            float physics:upperLimit = 70
+            float drive:angular:physics:damping = 160.0
+            float drive:angular:physics:stiffness = 16000.0
+            float drive:angular:physics:maxForce = 520.0
+        }
+
+        def Xform "rl_lower" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 5.0
+            float3 physics:diagonalInertia = (0.35, 1.0, 1.0)
+            double3 xformOp:translate = (0, 0, -0.55)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.055; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "rl_knee_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rl_leg/rl_upper>
+            rel physics:body1 = </MechanicalHorse/rl_leg/rl_lower>
+            point3f physics:localPos0 = (0, 0, -0.20)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -150
+            float physics:upperLimit = 0
+            float drive:angular:physics:damping = 140.0
+            float drive:angular:physics:stiffness = 14000.0
+            float drive:angular:physics:maxForce = 650.0
+        }
+
+        def Xform "rl_foot" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 4.0
+            float3 physics:diagonalInertia = (0.18, 0.18, 0.18)
+            double3 xformOp:translate = (0, 0, -0.76)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Cylinder "collider" { double radius = 0.075; double height = 0.09; color3f[] primvars:displayColor = [(0.18, 0.18, 0.20)] }
+        }
+
+        def PhysicsRevoluteJoint "rl_ankle_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rl_leg/rl_lower>
+            rel physics:body1 = </MechanicalHorse/rl_leg/rl_foot>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.045)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -45
+            float physics:upperLimit = 45
+            float drive:angular:physics:damping = 110.0
+            float drive:angular:physics:stiffness = 11000.0
+            float drive:angular:physics:maxForce = 420.0
+        }
+    }
+
+    # -------- Rear Right Leg (stronger) --------
+    def Xform "rr_leg"
+    {
+        double3 xformOp:translate = (-0.35, -0.20, 0.85)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "rr_hip_roll_link" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 1.2
+            float3 physics:diagonalInertia = (0.06, 0.06, 0.06)
+            def Sphere "collider" { double radius = 0.065 }
+        }
+
+        def PhysicsRevoluteJoint "rr_hip_roll_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/body/torso>
+            rel physics:body1 = </MechanicalHorse/rr_leg/rr_hip_roll_link>
+            point3f physics:localPos0 = (-0.35, -0.20, 0.00)
+            point3f physics:localPos1 = (0.0, 0.0, 0.0)
+            uniform token physics:axis = "X"
+            float physics:lowerLimit = -30
+            float physics:upperLimit = 30
+            float drive:angular:physics:damping = 120.0
+            float drive:angular:physics:stiffness = 12000.0
+            float drive:angular:physics:maxForce = 320.0
+        }
+
+        def Xform "rr_upper" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 6.0
+            float3 physics:diagonalInertia = (0.55, 1.2, 1.2)
+            double3 xformOp:translate = (0, 0, -0.20)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.07; double height = 0.40 }
+        }
+
+        def PhysicsRevoluteJoint "rr_hip_pitch_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rr_leg/rr_hip_roll_link>
+            rel physics:body1 = </MechanicalHorse/rr_leg/rr_upper>
+            point3f physics:localPos0 = (0, 0, 0)
+            point3f physics:localPos1 = (0, 0, 0.20)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -70
+            float physics:upperLimit = 70
+            float drive:angular:physics:damping = 160.0
+            float drive:angular:physics:stiffness = 16000.0
+            float drive:angular:physics:maxForce = 520.0
+        }
+
+        def Xform "rr_lower" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 5.0
+            float3 physics:diagonalInertia = (0.35, 1.0, 1.0)
+            double3 xformOp:translate = (0, 0, -0.55)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Capsule "collider" { double radius = 0.055; double height = 0.35 }
+        }
+
+        def PhysicsRevoluteJoint "rr_knee_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rr_leg/rr_upper>
+            rel physics:body1 = </MechanicalHorse/rr_leg/rr_lower>
+            point3f physics:localPos0 = (0, 0, -0.20)
+            point3f physics:localPos1 = (0, 0, 0.175)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -150
+            float physics:upperLimit = 0
+            float drive:angular:physics:damping = 140.0
+            float drive:angular:physics:stiffness = 14000.0
+            float drive:angular:physics:maxForce = 650.0
+        }
+
+        def Xform "rr_foot" (prepend apiSchemas=["PhysicsRigidBodyAPI","PhysicsMassAPI","PhysicsCollisionAPI"])
+        {
+            float physics:mass = 4.0
+            float3 physics:diagonalInertia = (0.18, 0.18, 0.18)
+            double3 xformOp:translate = (0, 0, -0.76)
+            uniform token[] xformOpOrder = ["xformOp:translate"]
+            def Cylinder "collider" { double radius = 0.075; double height = 0.09; color3f[] primvars:displayColor = [(0.18, 0.18, 0.20)] }
+        }
+
+        def PhysicsRevoluteJoint "rr_ankle_joint" (prepend apiSchemas=["PhysicsDriveAPI"])
+        {
+            rel physics:body0 = </MechanicalHorse/rr_leg/rr_lower>
+            rel physics:body1 = </MechanicalHorse/rr_leg/rr_foot>
+            point3f physics:localPos0 = (0, 0, -0.175)
+            point3f physics:localPos1 = (0, 0, 0.045)
+            uniform token physics:axis = "Y"
+            float physics:lowerLimit = -45
+            float physics:upperLimit = 45
+            float drive:angular:physics:damping = 110.0
+            float drive:angular:physics:stiffness = 11000.0
+            float drive:angular:physics:maxForce = 420.0
+        }
+    }
+
+    # Visual layer hook (replace with high-poly mesh + PBR in Isaac Sim)
+    def Scope "visual" { }
+}

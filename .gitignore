@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Training outputs
+logs/
+exports/
+checkpoints/
+*.pt
+*.onnx
+*.pth
+
+# Isaac Sim/Lab
+.isaac/
+.omniverse/
+*.usd.tmp
+*.usdc.tmp
+
+# ROS2 build
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Screenshots/renders
+*.png
+*.jpg
+*.jpeg
+!docs/*.png
+
+# System
+.DS_Store
+Thumbs.db
+
+# Conda
+*.conda

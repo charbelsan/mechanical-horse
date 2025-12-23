@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mechanical-horse-project"
+version = "0.1.0"
+description = "Rideable quadruped robot for embodied AI - Isaac Lab training & Isaac Sim deployment"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Charbel & Claude", email = "charbel@example.com"},
+]
+keywords = [
+    "robotics",
+    "quadruped",
+    "locomotion",
+    "reinforcement-learning",
+    "isaac-lab",
+    "isaac-sim",
+    "ros2",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "numpy",
+    "pyyaml",
+]
+
+[project.optional-dependencies]
+rl = [
+    "gymnasium",
+    "rsl-rl",
+    "tensorboard",
+]
+export = [
+    "onnx",
+    "onnxruntime-gpu",
+]
+dev = [
+    "black",
+    "flake8",
+    "pytest",
+    "mypy",
+]
+all = [
+    "mechanical-horse-project[rl,export,dev]",
+]
+
+[project.urls]
+Repository = "https://github.com/your-username/mechanical-horse-project"
+
+[project.scripts]
+train-horse = "scripts.train_locomotion:main"
+export-horse = "scripts.export_onnx:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["horse_lab*", "scripts*"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

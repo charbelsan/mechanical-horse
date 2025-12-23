@@ -1,0 +1,49 @@
+# =============================================================================
+# Mechanical Horse Project - Conda Environment
+# =============================================================================
+# This is a supplementary environment file. The main Isaac Lab environment
+# should be created via ./setup.sh which uses Isaac Lab's official installer.
+#
+# This file can be used for development without Isaac Sim:
+#   conda env create -f environment.yml
+#   conda activate mechanical-horse-dev
+# =============================================================================
+
+name: mechanical-horse-dev
+channels:
+  - conda-forge
+  - pytorch
+  - nvidia
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - pyyaml
+  - matplotlib
+  - scipy
+
+  # PyTorch (for policy networks)
+  - pytorch::pytorch>=2.0
+  - pytorch::pytorch-cuda=12.1
+
+  # Development tools
+  - black
+  - flake8
+  - pytest
+
+  - pip:
+      # RL Training
+      - gymnasium
+      - rsl-rl
+      - tensorboard
+
+      # Policy export
+      - onnx
+      - onnxruntime-gpu
+
+      # ROS2 (for testing without full ROS install)
+      # - rclpy  # Uncomment if ROS2 is installed
+
+      # Visualization
+      - open3d
+      - trimesh
